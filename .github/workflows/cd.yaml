@@ -23,3 +23,4 @@ jobs:
     with:
       workflow_type: deploy
       target_repository: entur/oss-test-sokkenissen-internal
+      payload: '{"deployed_by": "${{ github.actor }}", "note": "Deployed through the OSS dispatcher"}'
