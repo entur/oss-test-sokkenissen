@@ -1,0 +1,23 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  docker-build:
+    permissions:
+      contents: read
+      id-token: write
+    uses: entur/gha-docker/.github/workflows/build.yml@v1
+    with:
+      authenticate: false
+
+  trigger-downstream-cd:
+    needs: [docker-build]
+    permissions:
+      id-token: write
+    uses: entur/gha-workflow-dispatch/.github/workflows/dispatch.yml@f9c34ffe71ac333ff70409e7be41bf7fe94fdaa6 # v1.0.0
+    with:
+      workflow_type: deploy
+      target_repository: entur/oss-test-sokkenissen-internal
