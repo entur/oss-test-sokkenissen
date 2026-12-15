@@ -2,7 +2,6 @@ import { createServer } from "node:http";
 import { Storage } from "@google-cloud/storage";
 
 const bucket = new Storage().bucket(process.env.BUCKET_NAME!);
-const archive = new Storage().bucket(process.env.ARCHIVE_BUCKET_NAME!);
 const port = Number(process.env.PORT ?? 8080);
 
 createServer(async (req, res) => {
@@ -13,13 +12,7 @@ createServer(async (req, res) => {
     if (name === "health") return json(200, { status: "UP" });
     if (!name) return json(200, (await bucket.getFiles())[0].map((f) => f.name));
     const file = bucket.file(name);
-    if (req.method === "PUT")
-      return req.pipe(file.createWriteStream()).on("finish", () =>
-        file.copy(archive.file(name)).then(
-          () => json(201, { name }),
-          (e) => json(500, { error: e.message }),
-        ),
-      );
+    if (req.method === "PUT") return req.pipe(file.createWriteStream()).on("finish", () => json(201, { name }));
     const [data] = await file.download();
     res.writeHead(200).end(data);
   } catch (e: any) {
