@@ -1,0 +1,39 @@
+name: PR info
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-payload:
+    runs-on: ubuntu-24.04
+    outputs:
+      payload: ${{ steps.payload.outputs.payload }}
+    steps:
+      - name: Build the payload with jq
+        id: payload
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          TITLE: ${{ github.event.pull_request.title }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          # --arg escapes each value, so quotes or newlines in the title still give valid JSON.
+          # -c prints it on one line, which a job output needs.
+          payload="$(jq -nc \
+            --arg author "$AUTHOR" \
+            --arg title "$TITLE" \
+            --argjson number "$NUMBER" \
+            '{author: $author, title: $title, number: $number}')"
+          echo "payload=${payload}" >> "$GITHUB_OUTPUT"
+
+  send-pr-info:
+    needs: [build-payload]
+    permissions:
+      id-token: write # Required to mint an OIDC token for the dispatcher
+    uses: entur/gha-workflow-dispatch/.github/workflows/dispatch.yml@f9c34ffe71ac333ff70409e7be41bf7fe94fdaa6 # v1.0.0
+    with:
+      workflow_type: pr-info # Must match the allowlist key and the repository_dispatch type in the internal repo
+      target_repository: entur/oss-test-sokkenissen-internal
+      payload: ${{ needs.build-payload.outputs.payload }}
